@@ -1,0 +1,80 @@
+{
+  "releases": {
+    "RISO-RDE/Ink": {
+      "assets": [
+        {
+          "browser_download_url": "https://github.com/RISO-RDE/Ink/releases/download/v1.0.0/RISO-Ink-Cost-Calculator-Setup-v1.0.0.exe",
+          "digest": "sha256:5f10d0a9b4797b13e86a1cf6b0cf83700cf69d8c0792b55eecdd14ee1e99a38f",
+          "name": "RISO-Ink-Cost-Calculator-Setup-v1.0.0.exe",
+          "size": 58761089,
+          "state": "uploaded"
+        }
+      ],
+      "body": "",
+      "draft": false,
+      "prerelease": false,
+      "tag_name": "v1.0.0"
+    },
+    "RISO-RDE/PJL-releases": {
+      "assets": [
+        {
+          "browser_download_url": "https://github.com/RISO-RDE/PJL-releases/releases/download/v1.0.0/RISO.PJL.PDF.Editor.Setup.exe",
+          "digest": "sha256:582901cac030b7c50dc8290a0a26a6f84716d8c19f21ebef5b464069dfec4031",
+          "name": "RISO.PJL.PDF.Editor.Setup.exe",
+          "size": 64394302,
+          "state": "uploaded"
+        }
+      ],
+      "body": "",
+      "draft": false,
+      "prerelease": false,
+      "tag_name": "v1.0.0"
+    },
+    "RISO-RDE/Riso-Software-Hub": {
+      "assets": [
+        {
+          "browser_download_url": "https://github.com/RISO-RDE/Riso-Software-Hub/releases/download/v1.0.0/RISO-Software-Hub-Setup.exe",
+          "digest": "sha256:d8cc1a8ab0d28634991fa93f842a0c987047ab7202b95792107111704a24c37f",
+          "name": "RISO-Software-Hub-Setup.exe",
+          "size": 45884353,
+          "state": "uploaded"
+        }
+      ],
+      "body": "",
+      "draft": false,
+      "prerelease": false,
+      "tag_name": "v1.0.0"
+    },
+    "RISO-RDE/riso-diagnose-tool-releases": {
+      "assets": [
+        {
+          "browser_download_url": "https://github.com/RISO-RDE/riso-diagnose-tool-releases/releases/download/v1.0.0/RISO_Service_Diagnostics_Setup_1.0.0_x64.exe",
+          "digest": "sha256:fb249ee92e176336c97c444501e1ff7f6e26a0d3289604f6d9ab92b7637b7cbf",
+          "name": "RISO_Service_Diagnostics_Setup_1.0.0_x64.exe",
+          "size": 45351310,
+          "state": "uploaded"
+        }
+      ],
+      "body": "",
+      "draft": false,
+      "prerelease": false,
+      "tag_name": "v1.0.0"
+    },
+    "RISO-RDE/riso-direct-print-releases": {
+      "assets": [
+        {
+          "browser_download_url": "https://github.com/RISO-RDE/riso-direct-print-releases/releases/download/v1.0.0/RISO.Direct.Print.Setup.exe",
+          "digest": "sha256:4b6636ce9369a2edc78ab9a2ff1276e684864ff27ecf8431762a822fc3df9c8e",
+          "name": "RISO.Direct.Print.Setup.exe",
+          "size": 95105081,
+          "state": "uploaded"
+        }
+      ],
+      "body": "Das ist alles nur ein TEST",
+      "draft": false,
+      "prerelease": false,
+      "tag_name": "v1.0.0"
+    }
+  },
+  "schemaVersion": 1
+}
