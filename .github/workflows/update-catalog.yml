@@ -1,0 +1,102 @@
+name: RISO Softwarekatalog aktualisieren
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '2,17,32,47 * * * *'
+  release:
+    types: [published, edited]
+permissions:
+  contents: write
+concurrency:
+  group: riso-release-catalog
+  cancel-in-progress: false
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - name: Stabile Releases einlesen und validieren
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os, re, urllib.request, urllib.error, pathlib
+          from urllib.parse import urlsplit, unquote
+          sources = {
+              'RISO-RDE/riso-direct-print-releases': ['RISO.Direct.Print.Setup.exe', 'RISO Direct Print Setup.exe'],
+              'RISO-RDE/riso-diagnose-tool-releases': ['RISO_Service_Diagnostics_Setup_{version}_x64.exe'],
+              'RISO-RDE/PJL-releases': ['RISO.PJL.PDF.Editor.Setup.exe'],
+              'RISO-RDE/Ink': ['RISO-Ink-Cost-Calculator-Setup-v{version}.exe', 'RISO_Ink_Cost_Calculator_Setup_{version}_NoAdmin.exe'],
+              'RISO-RDE/Riso-Software-Hub': ['RISO_Software_Hub_Setup_NoAdmin.exe', 'RISO-Software-Hub-Setup.exe'],
+          }
+          releases = {}
+          for repo, patterns in sources.items():
+              req = urllib.request.Request(f'https://api.github.com/repos/{repo}/releases/latest', headers={
+                  'Authorization': 'Bearer ' + os.environ['GH_TOKEN'],
+                  'Accept': 'application/vnd.github+json', 'User-Agent': 'RISO-Software-Catalog'})
+              try:
+                  with urllib.request.urlopen(req, timeout=25) as response:
+                      data = response.read(1048577)
+              except urllib.error.HTTPError as e:
+                  # The repository-scoped token may not access another public repo.
+                  if repo == os.environ['GITHUB_REPOSITORY'] or e.code not in (401, 403, 404):
+                      raise
+                  public_req = urllib.request.Request(req.full_url, headers={
+                      'Accept': 'application/vnd.github+json', 'User-Agent': 'RISO-Software-Catalog'})
+                  with urllib.request.urlopen(public_req, timeout=25) as response:
+                      data = response.read(1048577)
+              if len(data) > 1048576:
+                  raise ValueError(f'{repo}: Release zu gross')
+              release = json.loads(data)
+              tag = release['tag_name']
+              if release.get('draft') or release.get('prerelease') or not re.fullmatch(r'v[0-9]+\.[0-9]+\.[0-9]+(?:\.[0-9]+)?', tag):
+                  raise ValueError(f'{repo}: ungueltiger Release-Tag')
+              names = {p.replace('{version}', tag[1:]).casefold() for p in patterns}
+              assets = []
+              for a in release['assets']:
+                  if a['name'].casefold() not in names or a['state'] != 'uploaded':
+                      continue
+                  u = urlsplit(a['browser_download_url'])
+                  parts = u.path.strip('/').split('/')
+                  allowed_url = (u.scheme == 'https' and u.hostname == 'github.com' and u.port in (None, 443)
+                                 and not u.username and not u.password and not u.query and not u.fragment
+                                 and len(parts) == 6 and '/'.join(parts[:2]).casefold() == repo.casefold()
+                                 and parts[2:4] == ['releases', 'download'] and unquote(parts[4]) == tag
+                                 and unquote(parts[5]).casefold() == a['name'].casefold())
+                  if not re.fullmatch(r'sha256:[0-9a-fA-F]{64}', a.get('digest') or '') or not 0 < a['size'] < 2*1024**3 or not allowed_url:
+                      raise ValueError(f'{repo}: ungueltige Installer-Metadaten')
+                  assets.append({k: a[k] for k in ('name', 'state', 'size', 'digest', 'browser_download_url')})
+              if not assets:
+                  raise ValueError(f'{repo}: kein freigegebener Installer gefunden')
+              # If both naming conventions exist, require byte-identical installers.
+              if len({(a['digest'].lower(), a['size']) for a in assets}) != 1:
+                  raise ValueError(f'{repo}: mehrere unterschiedliche Installer gefunden; bitte eindeutige Freigabe erstellen')
+              # Keep one installer, preferring the first configured name.
+              order = [pattern.replace('{version}', tag[1:]).casefold() for pattern in patterns]
+              assets.sort(key=lambda a: order.index(a['name'].casefold()))
+              assets = assets[:1]
+              releases[repo] = {'tag_name': tag, 'draft': False, 'prerelease': False,
+                                'body': (release.get('body') or '')[:4000],
+                                'assets': sorted(assets, key=lambda a: a['name'])}
+              print(f'{repo}: {tag} ({len(assets)} Installer)')
+          result = {'schemaVersion': 1, 'releases': releases}
+          pathlib.Path('release-catalog.json').write_text(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True)+'\n', encoding='utf-8')
+          PY
+      - name: Katalog veroeffentlichen
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        shell: bash
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- release-catalog.json
+          if git diff --cached --quiet; then
+            echo 'Keine Aenderungen.'
+          else
+            git commit -m 'RISO Release-Katalog aktualisieren'
+            git push origin "HEAD:$DEFAULT_BRANCH"
+          fi
